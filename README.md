@@ -1,0 +1,89 @@
+# PS030 – VoyageCraft Multi-Destination Travel Package & Reservation Platform
+
+Team PS30-S25-11 · 24SDCS03R SOA Programming and Microservices
+
+Spring Boot 3.5.6 · Spring Cloud 2025.0.0 · Java 17+ · H2 (MySQL in Docker)
+
+## Architecture
+
+```
+Browser (http://localhost:8080 traveler portal)
+   │  JWT in Authorization header
+   ▼
+API Gateway :8080 ── JWT check, strips spoofed headers, blocks /internal/, lb:// routing
+   │  (looks up services in Eureka :8761, round-robin load balancing)
+   ├── /auth/**          → Auth Service    :8085  register / login, issues JWT
+   ├── /api/packages/**  → Package Service :8081 + :8091 (2 replicas, shared DB)
+   ├── /api/bookings/**  → Booking Service :8082
+   └── /api/payments/**  → Payment Service :8083
+
+Booking flow (OpenFeign + LoadBalancer):
+  Booking ─1─► Package (check seats) ─2─► Payment (charge) ─3─► Package (reserve seats, row-locked)
+  If step 3 fails (sold out while paying) → payment is refunded automatically.
+Real-time updates: Server-Sent Events  /api/packages/stream (seats)  /api/bookings/stream (booking status)
+```
+
+| Requirement | Where |
+|---|---|
+| JWT authentication | `auth-service` (`JwtService`), `api-gateway` (`JwtAuthenticationFilter`) |
+| Package Service manages packages | `package-service` – CRUD (admin), search, capacity |
+| Prevent overbooking | `PESSIMISTIC_WRITE` lock + `@Version` in `TravelPackageRepository` / `TravelPackage`; `ConcurrentReservationIntegrationTest` (30 threads, 10 seats) |
+| Booking Service handles reservations | `booking-service` – `BookingService` orchestration, cancel |
+| Payment Service processes transactions | `payment-service` – process, refund, card masking |
+| Booking → Payment → Package update | `BookingService.create()` via Feign `PaymentClient`, `PackageClient` |
+| Eureka registration | `eureka-server`, every service is a Eureka client |
+| API Gateway routing | `api-gateway/src/main/resources/application.yml` |
+| Load balancing | `lb://` routes + Feign/Spring Cloud LoadBalancer, 2 package-service replicas, `/api/packages/instance` |
+| Real-time updates | SSE publishers in package and booking services, live feed in portal |
+| Unit & integration tests | 55 tests: `mvn clean install` |
+| Deploy | `start-all.ps1` (local), `Dockerfile` + `docker-compose.yml` |
+
+Demo accounts: `traveler / traveler123`, `admin / admin123`.
+Payment simulation: card ending in `0000` is declined; amounts above 50,000 are declined.
+
+## Build & test
+
+```
+mvn clean install
+```
+
+## Run locally (Windows)
+
+```
+powershell -ExecutionPolicy Bypass -File .\start-all.ps1 -Build
+```
+Then open http://localhost:8080 (portal) and http://localhost:8761 (Eureka). Stop with `.\stop-all.ps1`.
+
+Manual start order if running from STS: eureka-server → auth-service, payment-service, package-service,
+booking-service → api-gateway. For a second package-service instance, duplicate its run configuration and add
+the VM argument `-Dserver.port=8091`.
+
+## Run with Docker
+
+```
+docker compose up --build
+```
+
+## Import into Spring Tools (STS)
+
+1. Open Spring Tools (`SpringToolsForEclipse.exe`) and pick any workspace folder.
+2. **File → Import… → Maven → Existing Maven Projects → Next**.
+3. Root Directory: this folder (`voyagecraft-travel-platform`) → **Select All** (root + 6 modules) → **Finish**.
+4. Wait for the Maven download/build at the bottom right to finish.
+5. In the **Boot Dashboard** (Window → Show View → Other → Spring → Boot Dashboard) start `eureka-server` first,
+   then the other services, then `api-gateway`. Or right-click a project's `*Application.java` → Run As → Spring Boot App.
+6. Run tests: right-click a project → Run As → JUnit Test (or Maven test).
+
+## Key API calls (through the gateway)
+
+```
+POST /auth/register   {"username","password","fullName","email"}
+POST /auth/login      {"username","password"}            → {token}
+GET  /api/packages?destination=rome                       (public)
+POST /api/packages    (ADMIN)                             create package
+POST /api/bookings    {"packageId":1,"travelers":2,"paymentMethod":"CARD","cardNumber":"4111111111111111"}
+GET  /api/bookings/my
+POST /api/bookings/{id}/cancel                            releases seats + refunds
+GET  /api/payments                                        own payments (admin: all)
+GET  /api/packages/instance                               shows which replica answered
+```

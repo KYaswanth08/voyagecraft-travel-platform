@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8085}
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: jdbc:h2:mem:authdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+
+# Shared with the API Gateway, which verifies the same signature.
+jwt:
+  secret: ${JWT_SECRET:VoyageCraftTravelGroupSuperSecretKeyForJwtSigning2026!}
+  expiration-ms: 3600000
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${HOSTNAME:${COMPUTERNAME:local}}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

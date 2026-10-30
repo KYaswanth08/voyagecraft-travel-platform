@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: package-service
+  datasource:
+    # All load-balanced instances must share one seat inventory. Locally they share an H2 file
+    # (AUTO_SERVER lets several JVMs open it); docker-compose points DB_URL at MySQL instead.
+    url: ${DB_URL:jdbc:h2:file:${user.home}/voyagecraft-data/packagedb;AUTO_SERVER=TRUE;LOCK_TIMEOUT=10000}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+  mvc:
+    async:
+      request-timeout: -1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${HOSTNAME:${COMPUTERNAME:local}}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

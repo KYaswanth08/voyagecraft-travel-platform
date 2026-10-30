@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoyageCraft Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e; --bg2: #0d1830;
+    --surface: rgba(20, 30, 60, 0.55); --border: rgba(80, 140, 255, 0.25);
+    --text: #e6edf7; --muted: #8fa3c4;
+    --accent: #2f7bff; --glow: rgba(47, 123, 255, 0.45);
+    --ok: #2fd6a3; --warn: #ffb02e; --bad: #ff5c7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text); font: 400 15px/1.6 "JetBrains Mono", ui-monospace, monospace;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(47,123,255,.22) 0 3px, transparent 4px),
+      radial-gradient(circle at 78% 62%, rgba(47,123,255,.2) 0 3px, transparent 4px),
+      linear-gradient(rgba(80,140,255,.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(80,140,255,.10) 1px, transparent 1px),
+      linear-gradient(160deg, var(--bg), var(--bg2));
+    background-size: auto, auto, 40px 40px, 40px 40px, auto;
+    background-attachment: fixed; min-height: 100vh;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1, h2, h3 { font-weight: 600; letter-spacing: .02em; margin: 0; }
+  h2 { font-size: 17px; margin-bottom: 12px; }
+  .muted { color: var(--muted); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 30px rgba(0,0,0,.35); padding: 18px;
+    animation: rise .4s ease-out both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  header.card { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .brand span { color: var(--accent); }
+  button {
+    font: inherit; color: #fff; background: var(--accent); border: 0; border-radius: 12px;
+    padding: 8px 14px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 0 14px var(--glow);
+    transition: transform .15s, opacity .15s;
+  }
+  button:hover { transform: translateY(-1px); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  button.ghost { background: transparent; border: 1px solid var(--border); box-shadow: none; }
+  input, select {
+    font: inherit; color: var(--text); background: rgba(10,15,30,.6); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; width: 100%;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+  .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  .packages { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .pkg h3 { font-size: 15px; }
+  .pkg .dest { color: var(--accent); font-size: 13px; margin: 4px 0 8px; }
+  .bar { height: 8px; border-radius: 6px; background: rgba(80,140,255,.15); overflow: hidden; margin: 6px 0; }
+  .bar > i { display: block; height: 100%; background: var(--accent); transition: width .4s ease-out; }
+  .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+  .s-CONFIRMED, .s-AVAILABLE { color: var(--ok); border-color: var(--ok); }
+  .s-PENDING_PAYMENT { color: var(--warn); border-color: var(--warn); }
+  .s-PAYMENT_FAILED, .s-FAILED, .s-SOLD_OUT { color: var(--bad); border-color: var(--bad); }
+  .s-CANCELLED { color: var(--muted); }
+  .feed { max-height: 260px; overflow: auto; font-size: 13px; }
+  .feed div { padding: 6px 0; border-bottom: 1px dashed var(--border); animation: rise .3s ease-out both; }
+  .stack > * + * { margin-top: 18px; }
+  .hidden { display: none !important; }
+  .flash { position: fixed; right: 16px; bottom: 16px; max-width: 360px; z-index: 10; }
+  .tabs button { margin-right: 6px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="card">
+    <div>
+      <h1 class="brand">Voyage<span>Craft</span> Travel</h1>
+      <div class="muted" id="greeting">Multi-destination packages, booked in seconds.</div>
+    </div>
+    <div class="row" id="authBox">
+      <span class="muted" id="who"></span>
+      <button class="ghost hidden" id="logoutBtn">Log out</button>
+    </div>
+  </header>
+
+  <section class="card hidden" id="loginCard" style="max-width:440px;margin:0 auto 18px">
+    <div class="tabs"><button id="tabLogin">Log in</button><button class="ghost" id="tabRegister">Register</button></div>
+    <form id="authForm">
+      <label>Username</label><input id="username" autocomplete="username" required>
+      <label>Password</label><input id="password" type="password" autocomplete="current-password" required>
+      <div id="regFields" class="hidden">
+        <label>Full name</label><input id="fullName">
+        <label>Email</label><input id="email" type="email">
+      </div>
+      <p class="muted" style="font-size:13px">Demo accounts: traveler / traveler123 · admin / admin123</p>
+      <button type="submit" id="authSubmit">Log in</button>
+    </form>
+  </section>
+
+  <div class="grid">
+    <section class="stack">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <h2 style="margin:0">Travel packages</h2>
+          <input id="search" placeholder="Filter by destination…" style="max-width:240px">
+        </div>
+        <div class="packages" id="packages"></div>
+      </div>
+      <div class="card hidden" id="adminCard">
+        <h2>Admin · add package</h2>
+        <form id="pkgForm" class="packages" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">
+          <div><label>Code</label><input name="code" required></div>
+          <div><label>Name</label><input name="name" required></div>
+          <div><label>Destinations</label><input name="destinations" placeholder="Paris, Rome" required></div>
+          <div><label>Vendor</label><input name="vendor"></div>
+          <div><label>Days</label><input name="durationDays" type="number" min="1" value="5"></div>
+          <div><label>Price</label><input name="price" type="number" step="0.01" min="1" value="999"></div>
+          <div><label>Seats</label><input name="totalSlots" type="number" min="1" value="10"></div>
+          <div><label>Start date</label><input name="startDate" type="date"></div>
+          <div style="align-self:end"><button type="submit">Add package</button></div>
+        </form>
+      </div>
+    </section>
+
+    <aside class="stack">
+      <div class="card hidden" id="bookCard">
+        <h2>Book: <span id="bookName" style="color:var(--accent)"></span></h2>
+        <form id="bookForm">
+          <label>Travelers</label><input id="travelers" type="number" min="1" max="10" value="1">
+          <label>Payment method</label>
+          <select id="method"><option>CARD</option><option>UPI</option><option>WALLET</option><option>NET_BANKING</option></select>
+          <label>Card number <span class="muted">(ends in 0000 = declined)</span></label>
+          <input id="card" value="4111 1111 1111 1111">
+          <p class="muted" id="bookTotal"></p>
+          <div class="row"><button type="submit">Pay &amp; book</button><button type="button" class="ghost" id="bookCancel">Close</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="margin:0">My bookings</h2><button class="ghost" id="refreshBtn">Refresh</button></div>
+        <div id="bookings" class="feed" style="max-height:340px;margin-top:10px"><span class="muted">Log in to see your bookings.</span></div>
+      </div>
+      <div class="card">
+        <h2>Live updates <span class="pill" id="liveState">offline</span></h2>
+        <div id="feed" class="feed"><span class="muted">Seat and booking events show up here in real time.</span></div>
+      </div>
+      <div class="card">
+        <h2>Load balancing</h2>
+        <p class="muted" style="margin-top:0;font-size:13px">Sends 6 requests through the gateway and shows which package-service instance answered each.</p>
+        <button id="lbBtn">Run test</button>
+        <div id="lbOut" class="feed" style="margin-top:8px"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="flash" id="flash"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
+};
+let session = JSON.parse(store.get('vc_session') || 'null');
+let packages = [];
+let selected = null;
+let registerMode = false;
+let bookingStream = null;
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(n) { return '$' + Number(n).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+
+function toast(msg, bad) {
+  const el = document.createElement('div');
+  el.className = 'card'; el.style.marginTop = '8px';
+  el.style.borderColor = bad ? 'var(--bad)' : 'var(--ok)';
+  el.textContent = msg;
+  $('flash').appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
+async function api(path, opts = {}) {
+  const headers = {'Content-Type': 'application/json', ...(opts.headers || {})};
+  if (session) headers.Authorization = 'Bearer ' + session.token;
+  const res = await fetch(path, {...opts, headers});
+  const text = await res.text();
+  let body; try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  if (res.status === 401 && session && !path.startsWith('/auth')) { logout(); toast('Session expired, please log in again', true); }
+  return {ok: res.ok, status: res.status, body};
+}
+
+function greet() {
+  const h = new Date().getHours();
+  const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('greeting').textContent = session ? `${part}, ${session.username}. Where to next?` : `${part}! Log in to book your next trip.`;
+}
+
+function renderAuth() {
+  greet();
+  $('loginCard').classList.toggle('hidden', !!session);
+  $('logoutBtn').classList.toggle('hidden', !session);
+  $('who').textContent = session ? `${session.username} · ${session.role}` : '';
+  $('adminCard').classList.toggle('hidden', !(session && session.role === 'ADMIN'));
+  if (session) { loadBookings(); connectBookingStream(); }
+  else { $('bookings').innerHTML = '<span class="muted">Log in to see your bookings.</span>'; }
+  renderPackages();
+}
+
+function logout() {
+  session = null; store.set('vc_session', null);
+  if (bookingStream) { bookingStream.close(); bookingStream = null; }
+  $('bookCard').classList.add('hidden');
+  renderAuth();
+}
+
+async function loadPackages() {
+  const q = $('search').value.trim();
+  const r = await api('/api/packages' + (q ? '?destination=' + encodeURIComponent(q) : ''));
+  if (r.ok) { packages = r.body; renderPackages(); }
+  else toast('Could not load packages (' + r.status + ')', true);
+}
+
+function renderPackages() {
+  $('packages').innerHTML = packages.map((p, i) => {
+    const booked = p.totalSlots - p.availableSlots;
+    const pct = p.totalSlots ? Math.round(booked / p.totalSlots * 100) : 0;
+    return `<div class="card pkg" style="animation-delay:${i * 60}ms">
+      <div class="row"><h3>${esc(p.name)}</h3><span class="pill s-${p.status}">${p.status.replace('_', ' ')}</span></div>
+      <div class="dest">${esc(p.destinations)}</div>
+      <div class="muted" style="font-size:13px">${p.durationDays} days · ${esc(p.vendor || '')}${p.startDate ? ' · from ' + p.startDate : ''}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="row" style="font-size:13px"><span>${p.availableSlots}/${p.totalSlots} seats left</span><span class="muted">${pct}% booked</span></div>
+      <div class="row" style="margin-top:10px"><strong>${money(p.price)}</strong>
+        <button data-book="${p.id}" ${!session || p.availableSlots === 0 ? 'disabled' : ''}>${p.availableSlots === 0 ? 'Sold out' : 'Book'}</button></div>
+    </div>`;
+  }).join('') || '<span class="muted">No packages match.</span>';
+}
+
+function updateTotal() {
+  if (!selected) return;
+  const n = Math.max(1, Number($('travelers').value) || 1);
+  $('bookTotal').textContent = `${n} × ${money(selected.price)} = ${money(selected.price * n)}`;
+}
+
+async function loadBookings() {
+  const r = await api('/api/bookings/my');
+  if (!r.ok) return;
+  $('bookings').innerHTML = r.body.map(b => `<div>
+      <div class="row"><strong>${esc(b.bookingRef)}</strong><span class="pill s-${b.status}">${b.status.replace('_', ' ')}</span></div>
+      <div>${esc(b.packageName)} · ${b.travelers} traveler(s) · ${money(b.totalAmount)}</div>
+      <div class="muted">${esc(b.message || '')}</div>
+      ${b.status === 'CONFIRMED' ? `<button class="ghost" data-cancel="${b.id}" style="margin-top:4px">Cancel</button>` : ''}
+    </div>`).join('') || '<span class="muted">No bookings yet. Pick a package!</span>';
+}
+
+function feed(html) {
+  const box = $('feed');
+  if (box.querySelector('.muted:only-child')) box.innerHTML = '';
+  const el = document.createElement('div');
+  el.innerHTML = `<span class="muted">${new Date().toLocaleTimeString()}</span> ${html}`;
+  box.prepend(el);
+}
+
+function connectPackageStream() {
+  const es = new EventSource('/api/packages/stream');
+  es.onopen = () => { $('liveState').textContent = 'live'; $('liveState').className = 'pill s-CONFIRMED'; };
+  es.onerror = () => { $('liveState').textContent = 'reconnecting'; $('liveState').className = 'pill s-PENDING_PAYMENT'; };
+  es.addEventListener('availability', e => {
+    const d = JSON.parse(e.data);
+    const p = packages.find(x => x.id === d.packageId);
+    if (p) { p.availableSlots = d.availableSlots; p.totalSlots = d.totalSlots; p.status = d.status; renderPackages(); }
+    else loadPackages();
+    feed(`<b>${esc(d.name)}</b>: ${d.type.replace('_', ' ').toLowerCase()} → ${d.availableSlots}/${d.totalSlots} seats`);
+  });
+}
+
+function connectBookingStream() {
+  if (bookingStream || !session) return;
+  bookingStream = new EventSource('/api/bookings/stream?token=' + encodeURIComponent(session.token));
+  bookingStream.addEventListener('booking', e => {
+    const d = JSON.parse(e.data);
+    feed(`booking <b>${esc(d.bookingRef)}</b> <span class="pill s-${d.status}">${d.status.replace('_', ' ')}</span> ${esc(d.message || '')}`);
+    loadBookings();
+    // With several package-service replicas, the seat event may come from an instance this page isn't subscribed to.
+    loadPackages();
+  });
+}
+
+$('tabLogin').onclick = () => { registerMode = false; $('regFields').classList.add('hidden'); $('authSubmit').textContent = 'Log in'; $('tabLogin').className = ''; $('tabRegister').className = 'ghost'; };
+$('tabRegister').onclick = () => { registerMode = true; $('regFields').classList.remove('hidden'); $('authSubmit').textContent = 'Create account'; $('tabRegister').className = ''; $('tabLogin').className = 'ghost'; };
+
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  const payload = {username: $('username').value.trim(), password: $('password').value};
+  if (registerMode) { payload.fullName = $('fullName').value.trim(); payload.email = $('email').value.trim(); }
+  const r = await api(registerMode ? '/auth/register' : '/auth/login', {method: 'POST', body: JSON.stringify(payload)});
+  if (!r.ok) { toast((r.body && (r.body.detail || r.body.message || r.body.error)) || 'Login failed', true); return; }
+  session = r.body; store.set('vc_session', JSON.stringify(session));
+  $('password').value = '';
+  toast('Welcome, ' + session.username + '!');
+  renderAuth();
+};
+$('logoutBtn').onclick = logout;
+
+$('packages').onclick = e => {
+  const id = e.target.dataset.book;
+  if (!id) return;
+  selected = packages.find(p => p.id == id);
+  $('bookName').textContent = selected.name;
+  $('travelers').max = Math.min(10, selected.availableSlots);
+  $('travelers').value = 1;
+  updateTotal();
+  $('bookCard').classList.remove('hidden');
+  $('bookCard').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+};
+$('travelers').oninput = updateTotal;
+$('bookCancel').onclick = () => $('bookCard').classList.add('hidden');
+
+$('bookForm').onsubmit = async e => {
+  e.preventDefault();
+  const r = await api('/api/bookings', {method: 'POST', body: JSON.stringify({
+    packageId: selected.id, travelers: Number($('travelers').value),
+    paymentMethod: $('method').value, cardNumber: $('card').value, contactEmail: null})});
+  const b = r.body || {};
+  if (r.ok) { toast(`Booked! ${b.bookingRef} is confirmed.`); $('bookCard').classList.add('hidden'); }
+  else toast(b.message || b.detail || b.error || ('Booking failed (' + r.status + ')'), true);
+  loadBookings(); loadPackages();
+};
+
+$('bookings').onclick = async e => {
+  const id = e.target.dataset.cancel;
+  if (!id || !confirm('Cancel this booking? Seats are released and the payment refunded.')) return;
+  const r = await api(`/api/bookings/${id}/cancel`, {method: 'POST'});
+  toast(r.ok ? 'Booking cancelled and refunded' : ((r.body && r.body.detail) || 'Cancel failed'), !r.ok);
+  loadBookings(); loadPackages();
+};
+
+$('refreshBtn').onclick = () => { loadBookings(); loadPackages(); };
+let searchTimer;
+$('search').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadPackages, 250); };
+
+$('pkgForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  ['durationDays', 'totalSlots'].forEach(k => f[k] = Number(f[k]));
+  f.price = Number(f.price);
+  if (!f.startDate) delete f.startDate;
+  const r = await api('/api/packages', {method: 'POST', body: JSON.stringify(f)});
+  toast(r.ok ? 'Package added' : ((r.body && r.body.detail) || 'Could not add package (' + r.status + ')'), !r.ok);
+  if (r.ok) { e.target.reset(); loadPackages(); }
+};
+
+$('lbBtn').onclick = async () => {
+  $('lbOut').innerHTML = '';
+  for (let i = 1; i <= 6; i++) {
+    const r = await api('/api/packages/instance');
+    const el = document.createElement('div');
+    el.innerHTML = `#${i} → <b>${esc(r.ok ? r.body.servedBy : 'error ' + r.status)}</b>`;
+    $('lbOut').appendChild(el);
+  }
+};
+
+renderAuth();
+loadPackages();
+connectPackageStream();
+</script>
+</body>
+</html>

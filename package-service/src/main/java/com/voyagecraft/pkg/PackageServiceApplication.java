@@ -1,0 +1,48 @@
+package com.voyagecraft.pkg;
+
+import com.voyagecraft.pkg.model.TravelPackage;
+import com.voyagecraft.pkg.repository.TravelPackageRepository;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+@SpringBootApplication
+public class PackageServiceApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(PackageServiceApplication.class, args);
+    }
+
+    /** Sample multi-destination catalog for demos. */
+    @Bean
+    CommandLineRunner seedPackages(TravelPackageRepository repo) {
+        return args -> {
+            try {
+                seed(repo);
+            } catch (DataIntegrityViolationException e) {
+                // Another instance sharing the database seeded it at the same moment.
+            }
+        };
+    }
+
+    private static void seed(TravelPackageRepository repo) {
+        if (repo.count() > 0) {
+            return;
+        }
+        repo.save(new TravelPackage("EU-CLASSIC-7", "European Classics", "Paris, Rome, Barcelona",
+                "SkyLine Tours", 7, new BigDecimal("1899.00"), 20, LocalDate.now().plusDays(30)));
+        repo.save(new TravelPackage("ASIA-SPICE-10", "Spice Route Explorer", "Kochi, Colombo, Bangkok",
+                "Orient Holidays", 10, new BigDecimal("1299.00"), 15, LocalDate.now().plusDays(45)));
+        repo.save(new TravelPackage("HIM-TREK-6", "Himalayan Escape", "Manali, Leh, Srinagar",
+                "Peak Adventures", 6, new BigDecimal("699.00"), 12, LocalDate.now().plusDays(20)));
+        repo.save(new TravelPackage("ISL-HOP-8", "Island Hopper", "Bali, Phuket, Maldives",
+                "BlueWave Cruises", 8, new BigDecimal("2499.00"), 10, LocalDate.now().plusDays(60)));
+        repo.save(new TravelPackage("GOA-WKND-3", "Goa Weekend Getaway", "Panaji, Calangute",
+                "SunCoast Travels", 3, new BigDecimal("249.00"), 3, LocalDate.now().plusDays(7)));
+    }
+}

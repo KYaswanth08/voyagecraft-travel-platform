@@ -1,0 +1,57 @@
+# docker compose up --build      -> portal on http://localhost:8080, Eureka on http://localhost:8761
+x-service: &service
+  build:
+    context: .
+  restart: on-failure
+  environment: &env
+    EUREKA_URL: http://eureka-server:8761/eureka
+    JWT_SECRET: VoyageCraftTravelGroupSuperSecretKeyForJwtSigning2026!
+  depends_on:
+    - eureka-server
+
+services:
+  eureka-server:
+    build: { context: ., args: { MODULE: eureka-server } }
+    ports: ["8761:8761"]
+
+  package-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: voyagecraft
+      MYSQL_DATABASE: packagedb
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pvoyagecraft"]
+      interval: 5s
+      retries: 20
+
+  auth-service:
+    <<: *service
+    build: { context: ., args: { MODULE: auth-service } }
+
+  payment-service:
+    <<: *service
+    build: { context: ., args: { MODULE: payment-service } }
+
+  # Two replicas share one MySQL inventory; the gateway and booking-service round-robin between them.
+  package-service:
+    <<: *service
+    build: { context: ., args: { MODULE: package-service } }
+    deploy:
+      replicas: 2
+    environment:
+      <<: *env
+      DB_URL: jdbc:mysql://package-db:3306/packagedb
+      DB_USER: root
+      DB_PASSWORD: voyagecraft
+    depends_on:
+      eureka-server: { condition: service_started }
+      package-db: { condition: service_healthy }
+
+  booking-service:
+    <<: *service
+    build: { context: ., args: { MODULE: booking-service } }
+
+  api-gateway:
+    <<: *service
+    build: { context: ., args: { MODULE: api-gateway } }
+    ports: ["8080:8080"]
