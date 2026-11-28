@@ -91,6 +91,14 @@
 </svg>
 </div>
 
+<h2>JWT login</h2>
+<p id="jwt" style="max-width:1070px"></p>
+<p>
+  <button onclick="login('traveler','traveler123')">Log in as traveler</button>
+  <button onclick="login('admin','admin123')">Log in as admin</button>
+  <button onclick="dropToken()" style="background:#7f1d1d">Remove JWT (show 401)</button>
+</p>
+
 <h2>Live check: frontend URL → backend service <button onclick="check()">Re-check</button></h2>
 <table>
   <thead><tr><th>Frontend calls (via gateway)</th><th>Gateway route</th><th>Backend service (direct URL)</th><th>Live result</th></tr></thead>
@@ -114,6 +122,33 @@ const checks = [
   {front:'/api/bookings/my', route:'lb://booking-service', back:'http://localhost:8082/', name:'booking-service'},
   {front:'/api/payments', route:'lb://payment-service', back:'http://localhost:8083/', name:'payment-service'},
 ];
+// Same login storage as the portal (index.html), so logging in on either page works for both.
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
+};
+let session = null;
+try { session = JSON.parse(store.get('vc_session') || 'null'); } catch {}
+function expired(t){ try { return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp * 1000 < Date.now(); } catch { return true; } }
+if (session && (!session.token || expired(session.token))) session = null;
+let tokenRemoved = false;
+function authHeaders(){ return session ? {Authorization: 'Bearer ' + session.token} : {}; }
+function showJwt(){
+  const el = document.getElementById('jwt');
+  if (session) {
+    el.innerHTML = `<span class="ok">JWT ACTIVE</span> logged in as <b>${esc(session.username)}</b> (${esc(session.role)}). ` +
+      `Every check below sends <code style="color:#fbbf24">Authorization: Bearer ${esc(session.token.slice(0,24))}…</code>`;
+  } else {
+    el.innerHTML = `<span class="bad">NO JWT</span> requests go without a token, so protected services answer 401.`;
+  }
+}
+async function login(username, password){
+  const r = await fetch('/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username, password})});
+  if (!r.ok) { document.getElementById('jwt').innerHTML = `<span class="bad">LOGIN FAILED ${r.status}</span>`; return; }
+  session = await r.json(); store.set('vc_session', JSON.stringify(session)); tokenRemoved = false;
+  showJwt(); check();
+}
+function dropToken(){ session = null; tokenRemoved = true; store.set('vc_session', null); showJwt(); check(); }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 async function check(){
   const rows = document.getElementById('rows'); rows.innerHTML='';
@@ -123,9 +158,9 @@ async function check(){
       `<td><a href="${c.back}" target="_blank">${c.back}</a><br><small>${c.name}</small></td><td>checking…</td>`;
     rows.appendChild(tr);
     try{
-      const r = await fetch(c.front, {cache:'no-store'});
+      const r = await fetch(c.front, {cache:'no-store', headers: authHeaders()});
       const cell = tr.lastElementChild;
-      if (r.ok) cell.innerHTML = `<span class="ok">CONNECTED ${r.status}</span>`;
+      if (r.ok) cell.innerHTML = `<span class="ok">CONNECTED ${r.status}</span>` + (session ? `<br><small>with JWT (${esc(session.username)})</small>` : '');
       else if (r.status===401||r.status===403) cell.innerHTML = `<span class="auth">CONNECTED ${r.status}</span><br><small>reached backend route; needs JWT login</small>`;
       else cell.innerHTML = `<span class="bad">ERROR ${r.status}</span>`;
     }catch(e){ tr.lastElementChild.innerHTML = `<span class="bad">DOWN</span>`; }
@@ -145,7 +180,8 @@ async function lb(){
   for(let i=0;i<6;i++){ try{ const t = await (await fetch('/api/packages/instance',{cache:'no-store'})).json(); out.push((t.servedBy||JSON.stringify(t)).split(':').pop()); }catch(e){out.push('x');} }
   document.getElementById('lb').textContent = out.join(' → ');
 }
-check(); routes();
+routes();
+if (session) { showJwt(); check(); } else { login('traveler', 'traveler123'); }
 </script>
 </body>
 </html>
