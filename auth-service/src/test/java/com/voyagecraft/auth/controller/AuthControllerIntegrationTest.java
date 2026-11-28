@@ -75,4 +75,11 @@ class AuthControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valid").value(false));
     }
+
+    @Test
+    void validateWithoutTokenAnswersInvalidInsteadOfError() throws Exception {
+        mvc.perform(get("/auth/validate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(false));
+    }
 }

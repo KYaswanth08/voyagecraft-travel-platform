@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -40,7 +41,14 @@ public class AuthController {
     }
 
     @GetMapping("/validate")
-    public TokenInfo validate(@RequestParam String token) {
+    public TokenInfo validate(@RequestParam(name = "token", required = false) String token,
+                              @RequestHeader(value = "Authorization", required = false) String authorization) {
+        if ((token == null || token.isBlank()) && authorization != null && authorization.startsWith("Bearer ")) {
+            token = authorization.substring(7);
+        }
+        if (token == null || token.isBlank()) {
+            return new TokenInfo(false, null, null);
+        }
         return jwtService.parse(token)
                 .map(c -> new TokenInfo(true, c.getSubject(), c.get("role", String.class)))
                 .orElse(new TokenInfo(false, null, null));

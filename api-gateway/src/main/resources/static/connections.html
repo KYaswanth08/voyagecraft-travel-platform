@@ -123,7 +123,6 @@ async function check(){
       const cell = tr.lastElementChild;
       if (r.ok) cell.innerHTML = `<span class="ok">CONNECTED ${r.status}</span>`;
       else if (r.status===401||r.status===403) cell.innerHTML = `<span class="auth">CONNECTED ${r.status}</span><br><small>reached backend route; needs JWT login</small>`;
-      else if (r.status===400||r.status===405) cell.innerHTML = `<span class="ok">CONNECTED ${r.status}</span><br><small>service answered</small>`;
       else cell.innerHTML = `<span class="bad">ERROR ${r.status}</span>`;
     }catch(e){ tr.lastElementChild.innerHTML = `<span class="bad">DOWN</span>`; }
   }
