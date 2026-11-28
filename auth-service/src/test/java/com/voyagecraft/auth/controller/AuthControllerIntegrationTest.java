@@ -62,6 +62,14 @@ class AuthControllerIntegrationTest {
     }
 
     @Test
+    void homePageDescribesTheService() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("auth-service")));
+    }
+
+    @Test
     void validateEndpointReportsGarbageTokenInvalid() throws Exception {
         mvc.perform(get("/auth/validate").param("token", "garbage"))
                 .andExpect(status().isOk())

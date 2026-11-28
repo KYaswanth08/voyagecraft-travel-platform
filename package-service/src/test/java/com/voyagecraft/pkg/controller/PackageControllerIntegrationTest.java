@@ -83,6 +83,14 @@ class PackageControllerIntegrationTest {
     }
 
     @Test
+    void homePageDescribesTheService() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("package-service")));
+    }
+
+    @Test
     void missingPackageIs404() throws Exception {
         mvc.perform(get("/api/packages/9999")).andExpect(status().isNotFound());
     }
