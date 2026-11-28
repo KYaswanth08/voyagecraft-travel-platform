@@ -4,6 +4,12 @@ server:
 spring:
   application:
     name: api-gateway
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # Browsers must re-check the portal page, so an update is never hidden behind a stale copy.
+          no-cache: true
   cloud:
     gateway:
       server:
