@@ -179,6 +179,13 @@ let registerMode = false;
 let bookingStream = null;
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// "2026-12-01" + 7 days -> "01-12-2026 to 07-12-2026"
+function tripDates(start, days) {
+  const fmt = d => `${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${d.getUTCFullYear()}`;
+  const from = new Date(start + 'T00:00:00Z');
+  const to = new Date(from.getTime() + (Math.max(1, days) - 1) * 86400000);
+  return `${fmt(from)} to ${fmt(to)}`;
+}
 function money(n) { return '$' + Number(n).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
 
 function toast(msg, bad) {
@@ -240,7 +247,8 @@ function renderPackages() {
     return `<div class="card pkg" style="animation-delay:${i * 60}ms">
       <div class="row"><h3>${esc(p.name)}</h3><span class="pill s-${p.status}">${p.status.replace('_', ' ')}</span></div>
       <div class="dest">${esc(p.destinations)}</div>
-      <div class="muted" style="font-size:13px">${p.durationDays} days · ${esc(p.vendor || '')}${p.startDate ? ' · from ' + p.startDate : ''}</div>
+      <div class="muted" style="font-size:13px">${p.durationDays} days · ${esc(p.vendor || '')}</div>
+      ${p.startDate ? `<div style="font-size:13px">📅 ${tripDates(p.startDate, p.durationDays)}</div>` : ''}
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="row" style="font-size:13px"><span>${p.availableSlots}/${p.totalSlots} seats left</span><span class="muted">${pct}% booked</span></div>
       <div class="row" style="margin-top:10px"><strong>${money(p.price)}</strong>

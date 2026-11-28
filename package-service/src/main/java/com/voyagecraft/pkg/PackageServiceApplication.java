@@ -32,23 +32,23 @@ public class PackageServiceApplication {
     }
 
     private static void seed(TravelPackageRepository repo) {
-        LocalDate today = LocalDate.now();
+        // Demo season: every sample trip starts and ends between 26 Nov and 8 Dec 2026.
         List<TravelPackage> samples = List.of(
                 new TravelPackage("EU-CLASSIC-7", "European Classics", "Paris, Rome, Barcelona",
-                        "SkyLine Tours", 7, new BigDecimal("1899.00"), 20, today.plusDays(30)),
+                        "SkyLine Tours", 7, new BigDecimal("1899.00"), 20, LocalDate.of(2026, 12, 1)),
                 new TravelPackage("ASIA-SPICE-10", "Spice Route Explorer", "Kochi, Colombo, Bangkok",
-                        "Orient Holidays", 10, new BigDecimal("1299.00"), 15, today.plusDays(45)),
+                        "Orient Holidays", 10, new BigDecimal("1299.00"), 15, LocalDate.of(2026, 11, 29)),
                 new TravelPackage("HIM-TREK-6", "Himalayan Escape", "Manali, Leh, Srinagar",
-                        "Peak Adventures", 6, new BigDecimal("699.00"), 12, today.plusDays(20)),
+                        "Peak Adventures", 6, new BigDecimal("699.00"), 12, LocalDate.of(2026, 12, 2)),
                 new TravelPackage("ISL-HOP-8", "Island Hopper", "Bali, Phuket, Maldives",
-                        "BlueWave Cruises", 8, new BigDecimal("2499.00"), 10, today.plusDays(60)),
+                        "BlueWave Cruises", 8, new BigDecimal("2499.00"), 10, LocalDate.of(2026, 11, 30)),
                 new TravelPackage("GOA-WKND-3", "Goa Weekend Getaway", "Panaji, Calangute",
-                        "SunCoast Travels", 3, new BigDecimal("249.00"), 3, today.plusDays(7)));
+                        "SunCoast Travels", 3, new BigDecimal("249.00"), 3, LocalDate.of(2026, 12, 6)));
 
         for (TravelPackage sample : samples) {
             repo.findByCode(sample.getCode()).ifPresentOrElse(existing -> {
-                // Demo data ages; keep sample departures in the future so they stay bookable.
-                if (existing.isDeparted()) {
+                // Keep already-seeded samples on the demo-season dates.
+                if (!sample.getStartDate().equals(existing.getStartDate())) {
                     existing.reschedule(sample.getStartDate());
                     repo.save(existing);
                 }
