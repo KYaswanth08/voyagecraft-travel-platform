@@ -47,6 +47,26 @@ Payment simulation: card ending in `0000` is declined; amounts above 50,000 are 
 mvn clean install
 ```
 
+## Deploy (Windows, one command)
+
+```
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1
+```
+Stops any running copy, builds and tests every module, packages the runnable jars into `deploy\`
+(eureka-server, auth, payment, package x2, booking, api-gateway) and starts the platform from there.
+Logs go to `deploy\logs\`. Add `-SkipTests` for a faster redeploy. Stop with `.\stop-all.ps1`.
+
+## Monitoring
+
+| What | Where |
+|---|---|
+| Service registry (which instances are UP) | http://localhost:8761 |
+| Health of each service (Spring Actuator) | `http://localhost:<port>/actuator/health` |
+| Gateway routes | http://localhost:8080/actuator/gateway/routes |
+| Each service's own page | http://localhost:8081 (8082, 8083, 8085, 8091) |
+| Load balancing | portal → "Run test" |
+| Logs | `deploy\logs\` |
+
 ## Run locally (Windows)
 
 ```
