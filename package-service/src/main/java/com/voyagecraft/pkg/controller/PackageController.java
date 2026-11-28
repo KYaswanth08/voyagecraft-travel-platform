@@ -5,7 +5,9 @@ import com.voyagecraft.pkg.event.AvailabilityEventPublisher;
 import com.voyagecraft.pkg.model.TravelPackage;
 import com.voyagecraft.pkg.service.PackageService;
 import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -27,6 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "Package CRUD", description = "POST create · GET read · PUT update · DELETE remove")
 @RestController
 @RequestMapping("/api/packages")
 public class PackageController {
@@ -42,16 +45,19 @@ public class PackageController {
         this.instanceId = instanceId;
     }
 
+    @Operation(summary = "READ all packages (GET)", description = "Public. Optional filter by destination.")
     @GetMapping
     public List<TravelPackage> list(@RequestParam(required = false) String destination) {
         return service.findAll(destination);
     }
 
+    @Operation(summary = "READ one package (GET)", description = "Public. 404 if the id does not exist.")
     @GetMapping("/{id}")
     public TravelPackage get(@PathVariable Long id) {
         return service.findById(id);
     }
 
+    @Operation(summary = "CREATE a package (POST)", description = "ADMIN JWT required. Returns 201 with the new package.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TravelPackage create(@Valid @RequestBody PackageRequest request,
@@ -60,6 +66,7 @@ public class PackageController {
         return service.create(request);
     }
 
+    @Operation(summary = "UPDATE a package (PUT)", description = "ADMIN JWT required. Replaces the package details.")
     @PutMapping("/{id}")
     public TravelPackage update(@PathVariable Long id, @Valid @RequestBody PackageRequest request,
                                 @Parameter(hidden = true) @RequestHeader(value = "X-User-Role", required = false) String role) {
@@ -67,6 +74,7 @@ public class PackageController {
         return service.update(id, request);
     }
 
+    @Operation(summary = "DELETE a package (DELETE)", description = "ADMIN JWT required. Returns 204; a later GET gives 404.")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id,
@@ -83,6 +91,7 @@ public class PackageController {
     }
 
     /** Shows which instance answered, to demonstrate load balancing. */
+    @Hidden
     @GetMapping("/instance")
     public Map<String, String> instance() {
         return Map.of("servedBy", instanceId);

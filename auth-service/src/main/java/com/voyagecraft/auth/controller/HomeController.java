@@ -4,8 +4,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Hidden;
 
 /** Landing page for opening the service's port directly in a browser, instead of a Whitelabel 404. */
+@Hidden
 @RestController
 public class HomeController {
 
