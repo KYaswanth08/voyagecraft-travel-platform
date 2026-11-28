@@ -4,6 +4,8 @@ import com.voyagecraft.pkg.dto.PackageRequest;
 import com.voyagecraft.pkg.event.AvailabilityEventPublisher;
 import com.voyagecraft.pkg.model.TravelPackage;
 import com.voyagecraft.pkg.service.PackageService;
+import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -53,26 +55,28 @@ public class PackageController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TravelPackage create(@Valid @RequestBody PackageRequest request,
-                                @RequestHeader(value = "X-User-Role", required = false) String role) {
+                                @Parameter(hidden = true) @RequestHeader(value = "X-User-Role", required = false) String role) {
         requireAdmin(role);
         return service.create(request);
     }
 
     @PutMapping("/{id}")
     public TravelPackage update(@PathVariable Long id, @Valid @RequestBody PackageRequest request,
-                                @RequestHeader(value = "X-User-Role", required = false) String role) {
+                                @Parameter(hidden = true) @RequestHeader(value = "X-User-Role", required = false) String role) {
         requireAdmin(role);
         return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id, @RequestHeader(value = "X-User-Role", required = false) String role) {
+    public void delete(@PathVariable Long id,
+                       @Parameter(hidden = true) @RequestHeader(value = "X-User-Role", required = false) String role) {
         requireAdmin(role);
         service.delete(id);
     }
 
     /** Live availability feed (Server-Sent Events). */
+    @Hidden
     @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream() {
         return events.subscribe();
@@ -86,11 +90,13 @@ public class PackageController {
 
     // ---- Internal endpoints: called service-to-service by Booking Service, blocked at the gateway ----
 
+    @Hidden
     @PostMapping("/internal/{id}/reserve")
     public TravelPackage reserve(@PathVariable Long id, @RequestParam int seats) {
         return service.reserve(id, seats);
     }
 
+    @Hidden
     @PostMapping("/internal/{id}/release")
     public TravelPackage release(@PathVariable Long id, @RequestParam int seats) {
         return service.release(id, seats);

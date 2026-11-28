@@ -56,6 +56,15 @@ Stops any running copy, builds and tests every module, packages the runnable jar
 (eureka-server, auth, payment, package x2, booking, api-gateway) and starts the platform from there.
 Logs go to `deploy\logs\`. Add `-SkipTests` for a faster redeploy. Stop with `.\stop-all.ps1`.
 
+## Swagger UI (CRUD with JWT)
+
+| Swagger UI | Use it for |
+|---|---|
+| http://localhost:8085/swagger-ui.html | Auth Service: `POST /auth/login` (`admin / admin123`) → copy `token` |
+| http://localhost:8081/swagger-ui.html | Package Service: **Authorize** (paste token) → POST create, GET read, PUT update, DELETE |
+
+Requests go through the API Gateway (server `http://localhost:8080`), so the JWT is checked there.
+
 ## Run in GitHub Codespaces
 
 On GitHub: **Code → Codespaces → Create codespace on main**. The container (Java 17, Maven, Node) builds every
