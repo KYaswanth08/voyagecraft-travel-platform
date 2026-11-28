@@ -61,4 +61,11 @@ class GatewayRoutingIntegrationTest {
     void travelerPortalIsServed() {
         client.get().uri("/index.html").exchange().expectStatus().isOk();
     }
+
+    @Test
+    void portalRootIsNeverCached() {
+        client.get().uri("/").exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("Cache-Control", "no-cache");
+    }
 }
