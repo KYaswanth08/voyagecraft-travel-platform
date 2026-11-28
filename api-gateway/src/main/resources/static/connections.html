@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VoyageCraft Connections</title>
+<script>
+  // Opened straight from disk (e.g. from STS)? Point every link and API call at the running gateway.
+  if (!location.protocol.startsWith('http')) document.write('<base href="http://localhost:8080/">');
+</script>
 <style>
   body{font-family:system-ui,Segoe UI,sans-serif;background:#0a0f1e;color:#e2e8f0;margin:0;padding:24px}
   h1{color:#60a5fa;margin:0 0 4px} h2{color:#93c5fd;margin:28px 0 8px;font-size:18px}
@@ -103,13 +107,6 @@
 <p><button onclick="lb()">Send 6 requests</button> <span id="lb"></span></p>
 
 <script>
-if (location.protocol === 'file:') {
-  const b = document.createElement('div');
-  b.style.cssText = 'background:#7f1d1d;color:#fff;padding:14px 18px;border-radius:8px;margin:0 0 18px;font-size:15px;max-width:1070px';
-  b.innerHTML = 'You opened this page as a file from disk, so the live checks cannot reach the backend. ' +
-    'Open it from the running gateway instead: <a style="color:#fde68a;font-weight:700" href="http://localhost:8080/connections.html">http://localhost:8080/connections.html</a>';
-  document.body.prepend(b);
-}
 const checks = [
   {front:'/api/packages', route:'lb://package-service', back:'http://localhost:8081/api/packages', name:'package-service'},
   {front:'/api/packages/instance', route:'lb://package-service', back:'http://localhost:8091/api/packages/instance', name:'package-service (2nd copy)'},
