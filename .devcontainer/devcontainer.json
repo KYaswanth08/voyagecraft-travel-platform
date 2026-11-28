@@ -1,0 +1,26 @@
+{
+  "name": "VoyageCraft microservices",
+  "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "none", "installMaven": "true" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "lts" }
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "postCreateCommand": "mvn -B -q clean package -DskipTests && npm install -g newman",
+  "postStartCommand": "bash start-all.sh",
+  "forwardPorts": [8080, 8761, 8085, 8081, 8091, 8082, 8083],
+  "portsAttributes": {
+    "8080": { "label": "Portal + API Gateway", "onAutoForward": "openBrowser" },
+    "8761": { "label": "Eureka", "onAutoForward": "silent" },
+    "8085": { "label": "Auth Service", "onAutoForward": "silent" },
+    "8081": { "label": "Package Service 1", "onAutoForward": "silent" },
+    "8091": { "label": "Package Service 2", "onAutoForward": "silent" },
+    "8082": { "label": "Booking Service", "onAutoForward": "silent" },
+    "8083": { "label": "Payment Service", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["vscjava.vscode-java-pack", "vmware.vscode-boot-dev-pack"]
+    }
+  }
+}

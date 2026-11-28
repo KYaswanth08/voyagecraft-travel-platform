@@ -56,6 +56,13 @@ Stops any running copy, builds and tests every module, packages the runnable jar
 (eureka-server, auth, payment, package x2, booking, api-gateway) and starts the platform from there.
 Logs go to `deploy\logs\`. Add `-SkipTests` for a faster redeploy. Stop with `.\stop-all.ps1`.
 
+## Run in GitHub Codespaces
+
+On GitHub: **Code → Codespaces → Create codespace on main**. The container (Java 17, Maven, Node) builds every
+service and starts all 7 with `start-all.sh`; port **8080** (portal) opens in the browser, **8761** is Eureka
+(PORTS tab). In the terminal: `bash start-all.sh test` runs the Postman CRUD collection, `bash start-all.sh stop`
+stops everything.
+
 ## Postman (CRUD)
 
 `postman/VoyageCraft-CRUD.postman_collection.json`: login (JWT) → create → read all → read one → update →
