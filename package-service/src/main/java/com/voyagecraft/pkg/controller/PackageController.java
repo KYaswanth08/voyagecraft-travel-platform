@@ -91,7 +91,10 @@ public class PackageController {
     }
 
     /** Shows which instance answered, to demonstrate load balancing. */
-    @Hidden
+    @Tag(name = "Load balancing", description = "Execute several times: the gateway alternates between the two package-service copies")
+    @Operation(summary = "Which package-service copy answered (8081 or 8091)",
+            description = "Run with the API Gateway server and press Execute again and again: servedBy switches between "
+                    + "port 8081 and 8091 (round-robin through Eureka).")
     @GetMapping("/instance")
     public Map<String, String> instance() {
         return Map.of("servedBy", instanceId);
