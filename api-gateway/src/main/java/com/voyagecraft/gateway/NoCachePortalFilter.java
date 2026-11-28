@@ -16,8 +16,13 @@ public class NoCachePortalFilter implements WebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
         if (path.equals("/") || path.endsWith(".html")) {
+            // Never let the browser keep a copy of a page (Last-Modified checks are off in application.yml),
+            // so a redeployed page is always the one shown.
             exchange.getResponse().beforeCommit(() -> {
-                exchange.getResponse().getHeaders().set(HttpHeaders.CACHE_CONTROL, CacheControl.noCache().getHeaderValue());
+                HttpHeaders headers = exchange.getResponse().getHeaders();
+                headers.set(HttpHeaders.CACHE_CONTROL, CacheControl.noStore().getHeaderValue());
+                headers.remove(HttpHeaders.LAST_MODIFIED);
+                headers.remove(HttpHeaders.ETAG);
                 return Mono.empty();
             });
         }

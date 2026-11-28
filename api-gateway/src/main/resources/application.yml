@@ -7,6 +7,8 @@ spring:
   web:
     resources:
       cache:
+        # Jar entries all share one build timestamp, so "304 Not Modified" would hide a redeployed page.
+        use-last-modified: false
         cachecontrol:
           # Browsers must re-check the portal page, so an update is never hidden behind a stale copy.
           no-cache: true

@@ -66,6 +66,16 @@ class GatewayRoutingIntegrationTest {
     void portalRootIsNeverCached() {
         client.get().uri("/").exchange()
                 .expectStatus().isOk()
-                .expectHeader().valueEquals("Cache-Control", "no-cache");
+                .expectHeader().valueEquals("Cache-Control", "no-store");
+    }
+
+    @Test
+    void pagesIgnoreNotModifiedChecksSoARedeployIsAlwaysSeen() {
+        client.get().uri("/connections.html")
+                .header("If-Modified-Since", "Thu, 01 Jan 2099 00:00:00 GMT")
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("Cache-Control", "no-store")
+                .expectHeader().doesNotExist("Last-Modified");
     }
 }
