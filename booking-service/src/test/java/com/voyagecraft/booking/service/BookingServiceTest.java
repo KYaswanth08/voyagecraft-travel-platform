@@ -120,6 +120,15 @@ class BookingServiceTest {
     }
 
     @Test
+    void departedPackageIsRejectedBeforePayment() {
+        when(packageClient.getPackage(1L)).thenReturn(new PackageDto(1L, "EU-1", "European Classics", "Paris",
+                new BigDecimal("1000.00"), 5, 20, "DEPARTED"));
+
+        assertThatThrownBy(() -> service.create("alice", twoTravelers)).isInstanceOf(ResponseStatusException.class);
+        verify(paymentClient, never()).process(any());
+    }
+
+    @Test
     void cancelReleasesSeatsAndRefunds() {
         Booking confirmed = new Booking("BK-1", "alice", 1L, "European Classics", 2, new BigDecimal("2000"), null);
         confirmed.attachPayment(9L, "TXN-9");

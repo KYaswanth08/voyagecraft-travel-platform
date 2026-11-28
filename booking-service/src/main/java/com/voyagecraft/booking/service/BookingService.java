@@ -47,6 +47,9 @@ public class BookingService {
     public Booking create(String username, BookingRequest request) {
         // 1. Check availability up front so we don't charge for a sold-out package.
         PackageDto pkg = fetchPackage(request.packageId());
+        if ("DEPARTED".equals(pkg.status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, pkg.name() + " has already departed");
+        }
         if (pkg.availableSlots() < request.travelers()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Only " + pkg.availableSlots() + " seat(s) left on " + pkg.name());

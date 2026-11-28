@@ -10,6 +10,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @SpringBootApplication
 public class PackageServiceApplication {
@@ -31,18 +32,27 @@ public class PackageServiceApplication {
     }
 
     private static void seed(TravelPackageRepository repo) {
-        if (repo.count() > 0) {
-            return;
+        LocalDate today = LocalDate.now();
+        List<TravelPackage> samples = List.of(
+                new TravelPackage("EU-CLASSIC-7", "European Classics", "Paris, Rome, Barcelona",
+                        "SkyLine Tours", 7, new BigDecimal("1899.00"), 20, today.plusDays(30)),
+                new TravelPackage("ASIA-SPICE-10", "Spice Route Explorer", "Kochi, Colombo, Bangkok",
+                        "Orient Holidays", 10, new BigDecimal("1299.00"), 15, today.plusDays(45)),
+                new TravelPackage("HIM-TREK-6", "Himalayan Escape", "Manali, Leh, Srinagar",
+                        "Peak Adventures", 6, new BigDecimal("699.00"), 12, today.plusDays(20)),
+                new TravelPackage("ISL-HOP-8", "Island Hopper", "Bali, Phuket, Maldives",
+                        "BlueWave Cruises", 8, new BigDecimal("2499.00"), 10, today.plusDays(60)),
+                new TravelPackage("GOA-WKND-3", "Goa Weekend Getaway", "Panaji, Calangute",
+                        "SunCoast Travels", 3, new BigDecimal("249.00"), 3, today.plusDays(7)));
+
+        for (TravelPackage sample : samples) {
+            repo.findByCode(sample.getCode()).ifPresentOrElse(existing -> {
+                // Demo data ages; keep sample departures in the future so they stay bookable.
+                if (existing.isDeparted()) {
+                    existing.reschedule(sample.getStartDate());
+                    repo.save(existing);
+                }
+            }, () -> repo.save(sample));
         }
-        repo.save(new TravelPackage("EU-CLASSIC-7", "European Classics", "Paris, Rome, Barcelona",
-                "SkyLine Tours", 7, new BigDecimal("1899.00"), 20, LocalDate.now().plusDays(30)));
-        repo.save(new TravelPackage("ASIA-SPICE-10", "Spice Route Explorer", "Kochi, Colombo, Bangkok",
-                "Orient Holidays", 10, new BigDecimal("1299.00"), 15, LocalDate.now().plusDays(45)));
-        repo.save(new TravelPackage("HIM-TREK-6", "Himalayan Escape", "Manali, Leh, Srinagar",
-                "Peak Adventures", 6, new BigDecimal("699.00"), 12, LocalDate.now().plusDays(20)));
-        repo.save(new TravelPackage("ISL-HOP-8", "Island Hopper", "Bali, Phuket, Maldives",
-                "BlueWave Cruises", 8, new BigDecimal("2499.00"), 10, LocalDate.now().plusDays(60)));
-        repo.save(new TravelPackage("GOA-WKND-3", "Goa Weekend Getaway", "Panaji, Calangute",
-                "SunCoast Travels", 3, new BigDecimal("249.00"), 3, LocalDate.now().plusDays(7)));
     }
 }

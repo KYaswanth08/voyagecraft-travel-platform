@@ -16,6 +16,8 @@ public interface TravelPackageRepository extends JpaRepository<TravelPackage, Lo
 
     boolean existsByCode(String code);
 
+    Optional<TravelPackage> findByCode(String code);
+
     /** Row lock (SELECT ... FOR UPDATE) so concurrent reservations are serialized. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from TravelPackage p where p.id = :id")

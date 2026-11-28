@@ -66,6 +66,9 @@ public class TravelPackage {
         if (seats <= 0) {
             throw new IllegalArgumentException("Seats must be positive");
         }
+        if (isDeparted()) {
+            throw new IllegalArgumentException("Package " + id + " already departed on " + startDate);
+        }
         if (seats > availableSlots) {
             throw new InsufficientCapacityException(id, seats, availableSlots);
         }
@@ -107,7 +110,19 @@ public class TravelPackage {
     public LocalDate getStartDate() { return startDate; }
     public Long getVersion() { return version; }
 
+    /** Moves a demo package's departure date (used to keep seeded sample data in the future). */
+    public void reschedule(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public boolean isDeparted() {
+        return startDate != null && startDate.isBefore(LocalDate.now());
+    }
+
     public String getStatus() {
+        if (isDeparted()) {
+            return "DEPARTED";
+        }
         return availableSlots == 0 ? "SOLD_OUT" : "AVAILABLE";
     }
 }

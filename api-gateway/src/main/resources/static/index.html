@@ -65,7 +65,7 @@
   .s-CONFIRMED, .s-AVAILABLE { color: var(--ok); border-color: var(--ok); }
   .s-PENDING_PAYMENT { color: var(--warn); border-color: var(--warn); }
   .s-PAYMENT_FAILED, .s-FAILED, .s-SOLD_OUT { color: var(--bad); border-color: var(--bad); }
-  .s-CANCELLED { color: var(--muted); }
+  .s-CANCELLED, .s-DEPARTED { color: var(--muted); }
   .feed { max-height: 260px; overflow: auto; font-size: 13px; }
   .feed div { padding: 6px 0; border-bottom: 1px dashed var(--border); animation: rise .3s ease-out both; }
   .stack > * + * { margin-top: 18px; }
@@ -167,6 +167,12 @@ const store = {
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
 };
 let session = JSON.parse(store.get('vc_session') || 'null');
+// A login saved days ago has an expired JWT: drop it instead of failing on the first click.
+function tokenExpired(token) {
+  try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now(); }
+  catch { return true; }
+}
+if (session && tokenExpired(session.token)) { session = null; store.set('vc_session', null); }
 let packages = [];
 let selected = null;
 let registerMode = false;
@@ -229,6 +235,8 @@ function renderPackages() {
   $('packages').innerHTML = packages.map((p, i) => {
     const booked = p.totalSlots - p.availableSlots;
     const pct = p.totalSlots ? Math.round(booked / p.totalSlots * 100) : 0;
+    const bookable = session && p.status === 'AVAILABLE';
+    const label = p.status === 'DEPARTED' ? 'Departed' : p.status === 'SOLD_OUT' ? 'Sold out' : 'Book';
     return `<div class="card pkg" style="animation-delay:${i * 60}ms">
       <div class="row"><h3>${esc(p.name)}</h3><span class="pill s-${p.status}">${p.status.replace('_', ' ')}</span></div>
       <div class="dest">${esc(p.destinations)}</div>
@@ -236,7 +244,7 @@ function renderPackages() {
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="row" style="font-size:13px"><span>${p.availableSlots}/${p.totalSlots} seats left</span><span class="muted">${pct}% booked</span></div>
       <div class="row" style="margin-top:10px"><strong>${money(p.price)}</strong>
-        <button data-book="${p.id}" ${!session || p.availableSlots === 0 ? 'disabled' : ''}>${p.availableSlots === 0 ? 'Sold out' : 'Book'}</button></div>
+        <button data-book="${p.id}" ${bookable ? '' : 'disabled'}>${label}</button></div>
     </div>`;
   }).join('') || '<span class="muted">No packages match.</span>';
 }
@@ -328,7 +336,7 @@ $('bookForm').onsubmit = async e => {
     paymentMethod: $('method').value, cardNumber: $('card').value, contactEmail: null})});
   const b = r.body || {};
   if (r.ok) { toast(`Booked! ${b.bookingRef} is confirmed.`); $('bookCard').classList.add('hidden'); }
-  else toast(b.message || b.detail || b.error || ('Booking failed (' + r.status + ')'), true);
+  else if (r.status !== 401) toast(b.message || b.detail || b.error || ('Booking failed (' + r.status + ')'), true);
   loadBookings(); loadPackages();
 };
 
