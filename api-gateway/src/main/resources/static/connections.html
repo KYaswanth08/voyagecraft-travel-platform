@@ -103,6 +103,13 @@
 <p><button onclick="lb()">Send 6 requests</button> <span id="lb"></span></p>
 
 <script>
+if (location.protocol === 'file:') {
+  const b = document.createElement('div');
+  b.style.cssText = 'background:#7f1d1d;color:#fff;padding:14px 18px;border-radius:8px;margin:0 0 18px;font-size:15px;max-width:1070px';
+  b.innerHTML = 'You opened this page as a file from disk, so the live checks cannot reach the backend. ' +
+    'Open it from the running gateway instead: <a style="color:#fde68a;font-weight:700" href="http://localhost:8080/connections.html">http://localhost:8080/connections.html</a>';
+  document.body.prepend(b);
+}
 const checks = [
   {front:'/api/packages', route:'lb://package-service', back:'http://localhost:8081/api/packages', name:'package-service'},
   {front:'/api/packages/instance', route:'lb://package-service', back:'http://localhost:8091/api/packages/instance', name:'package-service (2nd copy)'},
