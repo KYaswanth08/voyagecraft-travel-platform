@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoyageCraft Connections</title>
+<style>
+  body{font-family:system-ui,Segoe UI,sans-serif;background:#0a0f1e;color:#e2e8f0;margin:0;padding:24px}
+  h1{color:#60a5fa;margin:0 0 4px} h2{color:#93c5fd;margin:28px 0 8px;font-size:18px}
+  .sub{color:#94a3b8;margin:0 0 16px}
+  table{border-collapse:collapse;width:100%;max-width:1100px}
+  th,td{border:1px solid #1e293b;padding:8px 10px;text-align:left;font-size:14px}
+  th{background:#111a33;color:#93c5fd} td code{color:#fbbf24}
+  a{color:#38bdf8} .ok{color:#4ade80;font-weight:700} .bad{color:#f87171;font-weight:700} .auth{color:#facc15;font-weight:700}
+  pre{background:#111a33;padding:14px;border-radius:8px;max-width:1070px;overflow:auto;font-size:13px}
+  button{background:#2563eb;color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Frontend ⇄ Backend connections</h1>
+<p class="sub">Frontend: <a href="/">http://localhost:8080</a> (served by the API Gateway). Every call from the frontend goes to the gateway, which routes it to a backend service through Eureka.</p>
+
+<pre>
+Browser ── http://localhost:8080 (frontend index.html)
+   │  fetch('/auth/...')  fetch('/api/packages')  fetch('/api/bookings')  fetch('/api/payments')
+   ▼
+API Gateway :8080  (application.yml routes, lb:// = load balanced via Eureka :8761)
+   ├─ /auth/**          → auth-service     http://localhost:8085
+   ├─ /api/packages/**  → package-service  http://localhost:8081 + http://localhost:8091
+   ├─ /api/bookings/**  → booking-service  http://localhost:8082
+   └─ /api/payments/**  → payment-service  http://localhost:8083
+</pre>
+
+<h2>Live check: frontend URL → backend service <button onclick="check()">Re-check</button></h2>
+<table>
+  <thead><tr><th>Frontend calls (via gateway)</th><th>Gateway route</th><th>Backend service (direct URL)</th><th>Live result</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<h2>Gateway route table (from <a href="/actuator/gateway/routes">/actuator/gateway/routes</a>)</h2>
+<table>
+  <thead><tr><th>Route id</th><th>Path</th><th>Forwards to</th></tr></thead>
+  <tbody id="routes"></tbody>
+</table>
+
+<h2>Load balancing: which package-service copy answered</h2>
+<p><button onclick="lb()">Send 6 requests</button> <span id="lb"></span></p>
+
+<script>
+const checks = [
+  {front:'/api/packages', route:'lb://package-service', back:'http://localhost:8081/api/packages', name:'package-service'},
+  {front:'/api/packages/instance', route:'lb://package-service', back:'http://localhost:8091/api/packages/instance', name:'package-service (2nd copy)'},
+  {front:'/auth/validate', route:'lb://auth-service', back:'http://localhost:8085/', name:'auth-service'},
+  {front:'/api/bookings/my', route:'lb://booking-service', back:'http://localhost:8082/', name:'booking-service'},
+  {front:'/api/payments', route:'lb://payment-service', back:'http://localhost:8083/', name:'payment-service'},
+];
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function check(){
+  const rows = document.getElementById('rows'); rows.innerHTML='';
+  for (const c of checks){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><a href="${c.front}" target="_blank">http://localhost:8080${c.front}</a></td><td><code>${c.route}</code></td>`+
+      `<td><a href="${c.back}" target="_blank">${c.back}</a><br><small>${c.name}</small></td><td>checking…</td>`;
+    rows.appendChild(tr);
+    try{
+      const r = await fetch(c.front, {cache:'no-store'});
+      const cell = tr.lastElementChild;
+      if (r.ok) cell.innerHTML = `<span class="ok">CONNECTED ${r.status}</span>`;
+      else if (r.status===401||r.status===403) cell.innerHTML = `<span class="auth">CONNECTED ${r.status}</span><br><small>reached backend route; needs JWT login</small>`;
+      else if (r.status===400||r.status===405) cell.innerHTML = `<span class="ok">CONNECTED ${r.status}</span><br><small>service answered</small>`;
+      else cell.innerHTML = `<span class="bad">ERROR ${r.status}</span>`;
+    }catch(e){ tr.lastElementChild.innerHTML = `<span class="bad">DOWN</span>`; }
+  }
+}
+async function routes(){
+  try{
+    const r = await (await fetch('/actuator/gateway/routes',{cache:'no-store'})).json();
+    document.getElementById('routes').innerHTML = r.map(x=>{
+      const m = /Paths: \[([^\]]*)\]/.exec(x.predicate||'');
+      return `<tr><td>${esc(x.route_id)}</td><td><code>${esc(m?m[1]:x.predicate)}</code></td><td><code>${esc(x.uri)}</code></td></tr>`;
+    }).join('');
+  }catch(e){ document.getElementById('routes').innerHTML='<tr><td colspan="3" class="bad">could not load routes</td></tr>'; }
+}
+async function lb(){
+  const out=[];
+  for(let i=0;i<6;i++){ try{ const t = await (await fetch('/api/packages/instance',{cache:'no-store'})).json(); out.push((t.servedBy||JSON.stringify(t)).split(':').pop()); }catch(e){out.push('x');} }
+  document.getElementById('lb').textContent = out.join(' → ');
+}
+check(); routes();
+</script>
+</body>
+</html>
