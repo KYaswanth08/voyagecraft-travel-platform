@@ -56,6 +56,12 @@ Stops any running copy, builds and tests every module, packages the runnable jar
 (eureka-server, auth, payment, package x2, booking, api-gateway) and starts the platform from there.
 Logs go to `deploy\logs\`. Add `-SkipTests` for a faster redeploy. Stop with `.\stop-all.ps1`.
 
+## CI/CD on GitHub
+
+`.github/workflows/ci-cd.yml` runs on every push: it builds all 6 services with JDK 17 and runs every
+unit and integration test (see the **Actions** tab). Pushing a tag `v*` also publishes a **Release** with
+the runnable jars.
+
 ## Monitoring
 
 | What | Where |
