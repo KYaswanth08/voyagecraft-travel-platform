@@ -1,0 +1,115 @@
+{
+  "info": {
+    "name": "VoyageCraft CRUD (Package Service via API Gateway)",
+    "description": "CRUD on travel packages through the API Gateway (http://localhost:8080) with JWT. Run the whole folder in order: Login -> Create -> Read all -> Read one -> Update -> Delete -> Read deleted (404) -> Create without JWT (401).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "packageId", "value": "" },
+    { "key": "code", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Login as admin (get JWT)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+        "const body = pm.response.json();",
+        "pm.test('JWT token returned for ADMIN', () => { pm.expect(body.token).to.be.a('string'); pm.expect(body.role).to.eql('ADMIN'); });",
+        "pm.collectionVariables.set('token', body.token);"
+      ] } }],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "1. CREATE package (POST)",
+      "event": [
+        { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+          "pm.collectionVariables.set('code', 'PM-DEMO-' + Date.now());"
+        ] } },
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+          "const body = pm.response.json();",
+          "pm.test('Package has an id and the sent name', () => { pm.expect(body.id).to.be.a('number'); pm.expect(body.name).to.eql('Kerala Backwaters'); });",
+          "pm.collectionVariables.set('packageId', body.id);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"code\": \"{{code}}\",\n  \"name\": \"Kerala Backwaters\",\n  \"destinations\": \"Kochi, Alleppey, Munnar\",\n  \"vendor\": \"Postman Demo Tours\",\n  \"durationDays\": 4,\n  \"price\": 15000,\n  \"totalSlots\": 12,\n  \"startDate\": \"2026-12-03\"\n}" },
+        "url": "{{baseUrl}}/api/packages"
+      }
+    },
+    {
+      "name": "2. READ all packages (GET)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('List contains the created package', () => {",
+        "  const ids = pm.response.json().map(p => p.id);",
+        "  pm.expect(ids).to.include(Number(pm.collectionVariables.get('packageId')));",
+        "});"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/packages" }
+    },
+    {
+      "name": "3. READ one package (GET by id)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Returns the created package', () => pm.expect(pm.response.json().code).to.eql(pm.collectionVariables.get('code')));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/packages/{{packageId}}" }
+    },
+    {
+      "name": "4. UPDATE package (PUT)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+        "const body = pm.response.json();",
+        "pm.test('Price and name were updated', () => { pm.expect(Number(body.price)).to.eql(17500); pm.expect(body.name).to.eql('Kerala Backwaters Deluxe'); });"
+      ] } }],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"code\": \"{{code}}\",\n  \"name\": \"Kerala Backwaters Deluxe\",\n  \"destinations\": \"Kochi, Alleppey, Munnar\",\n  \"vendor\": \"Postman Demo Tours\",\n  \"durationDays\": 4,\n  \"price\": 17500,\n  \"totalSlots\": 12,\n  \"startDate\": \"2026-12-03\"\n}" },
+        "url": "{{baseUrl}}/api/packages/{{packageId}}"
+      }
+    },
+    {
+      "name": "5. DELETE package (DELETE)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+      ] } }],
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/packages/{{packageId}}" }
+    },
+    {
+      "name": "6. READ deleted package (expect 404)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 404 Not Found - package is gone', () => pm.response.to.have.status(404));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/packages/{{packageId}}" }
+    },
+    {
+      "name": "7. CREATE without JWT (expect 401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 401 Unauthorized - JWT required', () => pm.response.to.have.status(401));"
+      ] } }],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"code\": \"NO-JWT\",\n  \"name\": \"Should be blocked\",\n  \"destinations\": \"Nowhere\",\n  \"durationDays\": 1,\n  \"price\": 1,\n  \"totalSlots\": 1\n}" },
+        "url": "{{baseUrl}}/api/packages"
+      }
+    }
+  ]
+}

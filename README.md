@@ -56,6 +56,12 @@ Stops any running copy, builds and tests every module, packages the runnable jar
 (eureka-server, auth, payment, package x2, booking, api-gateway) and starts the platform from there.
 Logs go to `deploy\logs\`. Add `-SkipTests` for a faster redeploy. Stop with `.\stop-all.ps1`.
 
+## Postman (CRUD)
+
+`postman/VoyageCraft-CRUD.postman_collection.json`: login (JWT) → create → read all → read one → update →
+delete → read deleted (404) → create without JWT (401), each with tests. Import it into Postman and click
+**Run**. Postman on the web needs the **Desktop Agent** to reach `localhost`. Latest results: `postman/CRUD-results.md`.
+
 ## CI/CD on GitHub
 
 `.github/workflows/ci-cd.yml` runs on every push: it builds all 6 services with JDK 17 and runs every

@@ -18,7 +18,9 @@ public class LocalPagesCorsConfig {
     @Bean
     public CorsWebFilter localPagesCorsFilter() {
         CorsConfiguration cors = new CorsConfiguration();
-        cors.setAllowedOriginPatterns(List.of("null", "http://localhost:*", "http://127.0.0.1:*"));
+        // Also Postman on the web (go.postman.co), whose browser agent calls the local API from the Postman site.
+        cors.setAllowedOriginPatterns(List.of("null", "http://localhost:*", "http://127.0.0.1:*",
+                "https://*.postman.co", "https://*.postman.com"));
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
         cors.setMaxAge(3600L);
