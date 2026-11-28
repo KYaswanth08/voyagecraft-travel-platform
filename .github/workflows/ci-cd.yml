@@ -36,6 +36,70 @@ jobs:
           done
           cp deploy.ps1 stop-all.ps1 docker-compose.yml Dockerfile dist/
 
+      - name: Start all services (like deploy.ps1)
+        run: |
+          mkdir -p ci-logs
+          start() { nohup java -Dserver.port=$2 -jar "dist/$1.jar" > "ci-logs/$3.log" 2>&1 & }
+          wait_port() { for i in $(seq 1 90); do nc -z localhost $1 && return 0; sleep 2; done; echo "port $1 not up"; exit 1; }
+          start eureka-server 8761 eureka-server;            wait_port 8761
+          start auth-service 8085 auth-service
+          start payment-service 8083 payment-service
+          start package-service 8081 package-service-1;      wait_port 8081
+          start package-service 8091 package-service-2
+          start booking-service 8082 booking-service
+          start api-gateway 8080 api-gateway
+          for p in 8085 8083 8091 8082 8080; do wait_port $p; done
+          # wait until the gateway can route through Eureka
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/api/packages > /dev/null && \
+            curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/auth/login \
+                 -H 'Content-Type: application/json' -d '{"username":"admin","password":"admin123"}' | grep -q 200 && \
+            echo "Gateway routing ready" && exit 0
+            sleep 3
+          done
+          echo "Gateway never became ready"; exit 1
+
+      - name: Run Postman CRUD collection (Newman)
+        run: |
+          npm install -g newman newman-reporter-htmlextra
+          newman run postman/VoyageCraft-CRUD.postman_collection.json \
+            --reporters cli,json,htmlextra \
+            --reporter-json-export postman-report/results.json \
+            --reporter-htmlextra-export postman-report/VoyageCraft-CRUD-report.html \
+            --reporter-htmlextra-title "VoyageCraft CRUD - Postman results"
+
+      - name: Postman results summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            if (!fs.existsSync("postman-report/results.json")) { console.log("No Postman results."); process.exit(0); }
+            const r = JSON.parse(fs.readFileSync("postman-report/results.json")).run;
+            let md = "## Postman CRUD results (Newman)\n\n| # | Request | Method | Status | Tests |\n|---|---|---|---|---|\n";
+            r.executions.forEach((e, i) => {
+              const tests = (e.assertions || []).map(a => (a.error ? "❌ " : "✅ ") + a.assertion).join("<br>");
+              md += `| ${i} | ${e.item.name} | ${e.request.method} | ${e.response ? e.response.code + " " + e.response.status : "no response"} | ${tests} |\n`;
+            });
+            const s = r.stats.assertions;
+            md += `\n**${s.total - s.failed} of ${s.total} tests passed.**\n`;
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+            console.log(md);
+          '
+
+      - name: Upload Postman report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-crud-report
+          path: postman-report/
+
+      - name: Upload service logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: service-logs
+          path: ci-logs/
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
